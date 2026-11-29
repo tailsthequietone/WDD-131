@@ -1,37 +1,43 @@
 const aCourse = {
   code: "CSE121b",
   name: "Javascript Language",
-  sections: 
-  [
-    { 
-    sectionNum: 1, 
-    roomNum: 'STC 353', 
-    enrolled: 26, 
-    days: 'TTh', 
-    instructor: 'Bro T'
+  sections: [
+    {
+      sectionNum: 1,
+      roomNum: "STC 353",
+      enrolled: 26,
+      days: "TTh",
+      instructor: "Bro T",
     },
-    { 
-    sectionNum: 2, 
-    roomNum: 'STC 347', 
-    enrolled: 28, 
-    days: 'TTh', 
-    instructor: 'Sis A'
-    }
+    {
+      sectionNum: 2,
+      roomNum: "STC 347",
+      enrolled: 28,
+      days: "TTh",
+      instructor: "Sis A",
+    },
   ],
-  enrollStudent: function(num, ) 
-  {
-    const theSection = this.sections.find(section => section.sectionNum === num);
-    console.log(theSection);
-    theSection.enrolled++;
+  enrollStudent: function (num) {
+    const sectionNum = Number(num);
+    const theSection = this.sections.find(
+      (section) => section.sectionNum === sectionNum
+    );
+    if (theSection) {
+      theSection.enrolled++;
+      renderSections(this.sections);
+    }
   },
-  dropStudent: function(num, ) 
-  {
-    const theSection = this.sections.find(section => section.sectionNum === num);
-    console.log(theSection);
-    theSection.enrolled--;
-  }
+  dropStudent: function (num) {
+    const sectionNum = Number(num);
+    const theSection = this.sections.find(
+      (section) => section.sectionNum === sectionNum
+    );
+    if (theSection && theSection.enrolled > 0) {
+      theSection.enrolled--;
+      renderSections(this.sections);
+    }
+  },
 };
-
 
 function setCourseInfo(course) {
   const courseName = document.querySelector("#courseName");
@@ -46,19 +52,27 @@ function sectionTemplate(section) {
     <td>${section.roomNum}</td>
     <td>${section.enrolled}</td>
     <td>${section.days}</td>
-    <td>${section.instructor}</td></tr>`
+    <td>${section.instructor}</td>
+  </tr>`;
 }
 
 function renderSections(sections) {
   const html = sections.map(sectionTemplate);
-document.querySelector("#sections").innerHTML = html.join("");
+  document.querySelector("#sections").innerHTML = html.join("");
+}
+
+function enrollHandler() {
+  const sectionInput = document.querySelector("#sectionNumber");
+  aCourse.enrollStudent(sectionInput.value);
+}
+
+function dropHandler() {
+  const sectionInput = document.querySelector("#sectionNumber");
+  aCourse.dropStudent(sectionInput.value);
 }
 
 setCourseInfo(aCourse);
 renderSections(aCourse.sections);
 
-function enrollHandler(ev) {
-  console.log(ev);
-}
-
-document.querySelector("#enrollStudent").addEventListener("click", enrollHandler)
+document.querySelector("#enrollStudent").addEventListener("click", enrollHandler);
+document.querySelector("#dropStudent").addEventListener("click", dropHandler);
