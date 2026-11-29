@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en-us">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Date Scheduler | Project Plan</title>
+		<link type="text/css" rel="stylesheet" href="site-plan.css" />
+	</head>
+
+	<body>
+		<header>
+			<h1>Date Scheduler Project Plan</h1>
+			<h2>Carter Ouzts</h2>
+			<h2>WDD 131</h2>
+		</header>
+		<main>
+			<hr />
+			<h2>Overview</h2>
+
+			<h3>Purpose</h3>
+			<p>
+				Date Scheduler is an interactive, step-by-step web app that makes planning a date
+				simple, playful, and organized. Instead of bouncing back and forth over endless text
+				messages, the user sends a link so their date can pick the vibe, conversation starter,
+				food, activity, and time in under two minutes. At the end, the app compiles every
+				detail into a clear itinerary with one-click Google Calendar export, a downloadable
+				<code>.ics</code> calendar file, and a copy-to-clipboard summary.
+			</p>
+
+			<h3>Audience</h3>
+			<p>
+				This app is designed for guys who find it difficult to schedule dates with girls and
+				struggle to keep plans, preferences, and details straight in their head without a
+				tool. It gives them an easy, low-pressure way to gather everything they need—like
+				dietary notes, pacing preferences, food cravings, and exact date/time—and store it
+				straight in their calendar so nothing gets forgotten.
+			</p>
+
+			<h3>Dynamic elements</h3>
+			<p>
+				JavaScript powers the entire multi-step experience through organized functions, DOM
+				manipulation, event listeners, conditional branching, objects, arrays, and array
+				methods:
+			</p>
+			<ul>
+				<li>
+					<strong>Step Navigation &amp; Progress Tracking:</strong> Functions dynamically show
+					and hide each of the seven steps, shift keyboard focus to the active heading, and
+					update the progress bar width, percentage label, and ARIA attributes as the user
+					moves forward or backward.
+				</li>
+				<li>
+					<strong>Playful "No" Button Interaction:</strong> Event listeners
+					(<code>mouseover</code> and passive <code>touchstart</code>) move the "No thanks"
+					button to a random on-screen position using viewport bounds calculations, resetting
+					its position if the user navigates back to Step 1.
+				</li>
+				<li>
+					<strong>Live Vibe Sliders &amp; Prompt Selection:</strong> Changing range inputs
+					reads descriptive labels from a nested <code>SLIDER_LABELS</code> object and updates
+					on-screen badges in real time. Selecting a conversation starter reveals the answer
+					field and updates its label dynamically.
+				</li>
+				<li>
+					<strong>Conditional Custom Inputs &amp; Validation:</strong> Clicking food or
+					activity cards toggles selection states and conditionally reveals a custom text
+					input whenever "Other" is chosen. "Continue" buttons stay disabled until required
+					inputs pass validation.
+				</li>
+				<li>
+					<strong>State Management, Summary Rendering &amp; Calendar Export:</strong> All
+					answers are stored in a central <code>datePlan</code> object. On the final step,
+					array methods (<code>forEach</code>, <code>map</code>, and <code>filter</code>)
+					render vibe chips, parse date/time strings, strip blank optional fields, generate a
+					pre-filled Google Calendar URL, build a downloadable RFC 5545 <code>.ics</code>
+					file, and copy the itinerary to the clipboard.
+				</li>
+			</ul>
+
+			<hr />
+			<h2>Branding</h2>
+			<h3>Website Logo</h3>
+			<img src="images/logo.png" alt="Date Scheduler logo" />
+
+			<hr />
+			<h2>Style Guide</h2>
+
+			<h3>Color Palette</h3>
+			Palette URL:
+			<a href="https://coolors.co/b82348-fff1f4-111827-4b5563" target="_blank">
+				https://coolors.co/b82348-fff1f4-111827-4b5563
+			</a>
+
+			<table class="colors">
+				<tbody>
+					<tr>
+						<th>Primary</th>
+						<th>Secondary</th>
+						<th>Accent 1</th>
+						<th>Accent 2</th>
+					</tr>
+					<tr>
+						<td class="primary">#B82348</td>
+						<td class="secondary">#FFF1F4</td>
+						<td class="accent1">#111827</td>
+						<td class="accent2">#4B5563</td>
+					</tr>
+				</tbody>
+			</table>
+
+			<h3>Pseudocode for your project</h3>
+			<pre><code>INITIALIZE state object datePlan (name, dietary, vibes, promptQuestion, promptAnswer, currentlyInto, food, activity, date, time, durationHours)
+INITIALIZE lookup object SLIDER_LABELS mapping slider values (1–5) to descriptive vibe labels
+
+ON page load (DOMContentLoaded):
+  SET date input minimum value to today's local date (YYYY-MM-DD)
+  READ default duration value into datePlan.durationHours
+  ATTACH mouseover and passive touchstart listeners to "No thanks" button -> dodgeButton()
+
+FUNCTION nextStep(stepNumber):
+  LOOP through all step sections using forEach:
+    HIDE step and remove "active" class
+  SHOW target step section and add "active" class
+  IF stepNumber equals 1:
+    RESET inline positioning styles on "No thanks" button
+  CALL updateProgress(stepNumber)
+  MOVE keyboard focus to the active step's heading
+
+FUNCTION updateProgress(stepNumber):
+  IF stepNumber equals 1:
+    HIDE progress bar and set aria-valuenow to 0
+  ELSE:
+    SHOW progress bar
+    CALCULATE percent = ROUND(((stepNumber - 1) / 6) * 100)
+    UPDATE step label, percentage text, fill bar width, and aria-valuenow
+
+FUNCTION dodgeButton():
+  CALCULATE random X and Y coordinates inside viewport padding bounds
+  POSITION "No thanks" button at (X, Y) with fixed positioning
+
+FUNCTION updateSlider(key):
+  GET slider numeric value and look up text in SLIDER_LABELS[key]
+  UPDATE badge text, aria-valuetext, and datePlan.vibes[key]
+
+FUNCTION selectPrompt(button, questionText):
+  LOOP through all prompt buttons using forEach to clear selected state
+  MARK clicked button as selected and store questionText in datePlan
+  UPDATE textarea label, reveal answer group, and run validateStep3()
+
+FUNCTION selectOption(category, value, element):
+  CLEAR selected state on sibling cards and mark clicked card selected
+  IF value equals "Other":
+    REVEAL custom text input and enable Continue button only if input is non-empty
+  ELSE:
+    HIDE custom text input, save value to datePlan[category], and enable Continue button
+
+FUNCTION checkDateTimeValidity():
+  SAVE date, time, and durationHours into datePlan
+  ENABLE "Finalize Date" button only if both date and time have values
+
+FUNCTION buildSummary():
+  POPULATE heading, formatted date/time, food, activity, and prompt Q&A in the DOM
+  IF dietary notes exist, display dietary row; ELSE hide it
+  LOOP through Object.values(datePlan.vibes) using forEach to create vibe chip elements
+  IF currentlyInto exists, display pill; ELSE hide it
+  CALL nextStep(7)
+
+FUNCTION getEventMetadata():
+  PARSE local date and time strings using split() and map(Number) into Date objects
+  COMPUTE endDate by adding durationHours
+  BUILD array of event detail lines and remove empty entries using filter(Boolean)
+  RETURN title, startDate, endDate, and joined description
+
+FUNCTION openGoogleCalendar():
+  FORMAT startDate and endDate as UTC calendar timestamps
+  BUILD Google Calendar template URL with URLSearchParams and open in a new tab
+
+FUNCTION downloadICS():
+  BUILD RFC 5545 VCALENDAR/VEVENT array with escaped title and description
+  CREATE Blob file ("our-date.ics") and trigger browser download
+
+FUNCTION copySummary():
+  COPY formatted itinerary text to clipboard via navigator.clipboard.writeText()
+  TEMPORARILY update button text to "Copied to Clipboard!" and announce status</code></pre>
+
+			<h3>Wireframes</h3>
+			<p>
+				Date Scheduler uses a mobile-first, single-card layout centered on screen. Because all
+				seven steps live inside one single-page experience, the two wireframes below show the
+				initial invitation screen and the interactive multi-step planner/summary layout.
+			</p>
+
+			<h3>Landing Page (Step 1 — Invitation)</h3>
+			<p>
+				A clean centered card displaying the site eyebrow tag, inviting headline ("Will you go
+				out with me?"), short subtitle, a primary "Yes, I'd love to" button, and a playful
+				"No thanks" button that dodges the cursor. The progress bar stays hidden on this first
+				screen so the invitation feels simple and focused.
+			</p>s
+			<img src="images\Screenshot 2026-11-28 203657.png" alt="Date Scheduler landing page wireframe" />
+
+			<h3>Planner Steps &amp; Final Itinerary (Steps 2–7)</h3>
+			<p>
+				Once the user clicks "Yes," a progress bar appears at the top of the card. Each step
+				presents one focused task—vibe sliders, a conversation prompt picker, a 2-column grid
+				of food/activity cards, or date/time pickers—with Back and Continue buttons anchored at
+				the bottom. Step 7 replaces the form with a grouped itinerary summary card, Google
+				Calendar and <code>.ics</code> export buttons, and a Copy Details button.
+			</p>
+			<img src="images/Screenshot 2026-11-28 203848.png" alt="Date Scheduler planner and summary wireframe part 1" />
+            <img src="images/Screenshot 2026-11-28 204026.png" alt="Date Scheduler planner and summary wireframe part 2" />
+            <img src="images/Screenshot 2026-11-28 204110.png" alt="Date Scheduler planner and summary wireframe part 3" />
+            <img src="images/Screenshot 2026-11-28 204149.png" alt="Date Scheduler planner and summary wireframe part 4" />
+            <img src="images/Screenshot 2026-11-28 204159.png" alt="Date Scheduler planner and summary wireframe part 5" />
+            <img src="images/Screenshot 2026-11-28 204214.png" alt="Date Scheduler planner and summary wireframe part 6" />
+		</main>
+	</body>
+</html>
