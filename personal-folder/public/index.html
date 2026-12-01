@@ -142,19 +142,49 @@
 
       <div class="form-stack">
         <div class="prompt-picker" id="prompt-picker" role="group" aria-label="Conversation starter prompts">
-          <button type="button" class="prompt-option" aria-pressed="false" onclick="selectPrompt(this, 'What is something you are genuinely looking forward to right now?')">
+          <button
+            type="button"
+            class="prompt-option"
+            aria-pressed="false"
+            data-question="What is something you are genuinely looking forward to right now?"
+            onclick="selectPrompt(this, this.dataset.question)"
+          >
             What's something you're genuinely looking forward to right now?
           </button>
-          <button type="button" class="prompt-option" aria-pressed="false" onclick="selectPrompt(this, 'What does your ideal slow weekend morning look like?')">
+          <button
+            type="button"
+            class="prompt-option"
+            aria-pressed="false"
+            data-question="What does your ideal slow weekend morning look like?"
+            onclick="selectPrompt(this, this.dataset.question)"
+          >
             What does your ideal slow weekend morning look like?
           </button>
-          <button type="button" class="prompt-option" aria-pressed="false" onclick="selectPrompt(this, 'What is a topic, hobby, or niche interest you could talk about for hours?')">
+          <button
+            type="button"
+            class="prompt-option"
+            aria-pressed="false"
+            data-question="What is a topic, hobby, or niche interest you could talk about for hours?"
+            onclick="selectPrompt(this, this.dataset.question)"
+          >
             What's a topic, hobby, or niche interest you could talk about for hours?
           </button>
-          <button type="button" class="prompt-option" aria-pressed="false" onclick="selectPrompt(this, 'What is a small, everyday thing that instantly puts you in a good mood?')">
+          <button
+            type="button"
+            class="prompt-option"
+            aria-pressed="false"
+            data-question="What is a small, everyday thing that instantly puts you in a good mood?"
+            onclick="selectPrompt(this, this.dataset.question)"
+          >
             What's a small, everyday thing that instantly puts you in a good mood?
           </button>
-          <button type="button" class="prompt-option" aria-pressed="false" onclick="selectPrompt(this, 'What is a trip, tradition, or memory that always makes you smile?')">
+          <button
+            type="button"
+            class="prompt-option"
+            aria-pressed="false"
+            data-question="What is a trip, tradition, or memory that always makes you smile?"
+            onclick="selectPrompt(this, this.dataset.question)"
+          >
             What's a trip, tradition, or memory that always makes you smile?
           </button>
         </div>
@@ -191,27 +221,27 @@
       <p class="subtitle">Choose whatever sounds best to you.</p>
 
       <div class="grid-options" role="group" aria-label="Food options">
-        <button type="button" class="option-card" aria-pressed="false" onclick="selectOption('food', 'BBQ 🍖', this)">
+        <button type="button" class="option-card" aria-pressed="false" data-category="food" data-value="BBQ 🍖" onclick="selectOption('food', this.dataset.value, this)">
           <span class="emoji" aria-hidden="true">🍖</span>
           <span class="option-label">BBQ</span>
         </button>
-        <button type="button" class="option-card" aria-pressed="false" onclick="selectOption('food', 'Tacos 🌮', this)">
+        <button type="button" class="option-card" aria-pressed="false" data-category="food" data-value="Tacos 🌮" onclick="selectOption('food', this.dataset.value, this)">
           <span class="emoji" aria-hidden="true">🌮</span>
           <span class="option-label">Tacos</span>
         </button>
-        <button type="button" class="option-card" aria-pressed="false" onclick="selectOption('food', 'Pizza 🍕', this)">
+        <button type="button" class="option-card" aria-pressed="false" data-category="food" data-value="Pizza 🍕" onclick="selectOption('food', this.dataset.value, this)">
           <span class="emoji" aria-hidden="true">🍕</span>
           <span class="option-label">Pizza</span>
         </button>
-        <button type="button" class="option-card" aria-pressed="false" onclick="selectOption('food', 'Burgers & Shakes 🍔', this)">
+        <button type="button" class="option-card" aria-pressed="false" data-category="food" data-value="Burgers & Shakes 🍔" onclick="selectOption('food', this.dataset.value, this)">
           <span class="emoji" aria-hidden="true">🍔</span>
           <span class="option-label">Burgers &amp; Shakes</span>
         </button>
-        <button type="button" class="option-card" aria-pressed="false" onclick="selectOption('food', 'Italian 🍝', this)">
+        <button type="button" class="option-card" aria-pressed="false" data-category="food" data-value="Italian 🍝" onclick="selectOption('food', this.dataset.value, this)">
           <span class="emoji" aria-hidden="true">🍝</span>
           <span class="option-label">Italian</span>
         </button>
-        <button type="button" class="option-card" aria-pressed="false" onclick="selectOption('food', 'Other', this)">
+        <button type="button" class="option-card" aria-pressed="false" data-category="food" data-value="Other" onclick="selectOption('food', this.dataset.value, this)">
           <span class="emoji" aria-hidden="true">✨</span>
           <span class="option-label">Something Else</span>
         </button>
@@ -241,27 +271,27 @@
       <p class="subtitle">Pick an activity or suggest your own idea.</p>
 
       <div class="grid-options" role="group" aria-label="Activity options">
-        <button type="button" class="option-card" aria-pressed="false" onclick="selectOption('activity', 'Temple 🙏', this)">
+        <button type="button" class="option-card" aria-pressed="false" data-category="activity" data-value="Temple 🙏" onclick="selectOption('activity', this.dataset.value, this)">
           <span class="emoji" aria-hidden="true">🙏</span>
           <span class="option-label">Temple</span>
         </button>
-        <button type="button" class="option-card" aria-pressed="false" onclick="selectOption('activity', 'Movie Night 🎬', this)">
+        <button type="button" class="option-card" aria-pressed="false" data-category="activity" data-value="Movie Night 🎬" onclick="selectOption('activity', this.dataset.value, this)">
           <span class="emoji" aria-hidden="true">🎬</span>
           <span class="option-label">Movie Night</span>
         </button>
-        <button type="button" class="option-card" aria-pressed="false" onclick="selectOption('activity', 'Hike / Walk 🥾', this)">
+        <button type="button" class="option-card" aria-pressed="false" data-category="activity" data-value="Hike / Walk 🥾" onclick="selectOption('activity', this.dataset.value, this)">
           <span class="emoji" aria-hidden="true">🥾</span>
           <span class="option-label">Hike / Walk</span>
         </button>
-        <button type="button" class="option-card" aria-pressed="false" onclick="selectOption('activity', 'Bowling / Games 🎳', this)">
+        <button type="button" class="option-card" aria-pressed="false" data-category="activity" data-value="Bowling / Games 🎳" onclick="selectOption('activity', this.dataset.value, this)">
           <span class="emoji" aria-hidden="true">🎳</span>
           <span class="option-label">Bowling / Games</span>
         </button>
-        <button type="button" class="option-card" aria-pressed="false" onclick="selectOption('activity', 'Ice Cream / Soda Run 🍦', this)">
+        <button type="button" class="option-card" aria-pressed="false" data-category="activity" data-value="Ice Cream / Soda Run 🍦" onclick="selectOption('activity', this.dataset.value, this)">
           <span class="emoji" aria-hidden="true">🍦</span>
           <span class="option-label">Ice Cream / Soda</span>
         </button>
-        <button type="button" class="option-card" aria-pressed="false" onclick="selectOption('activity', 'Other', this)">
+        <button type="button" class="option-card" aria-pressed="false" data-category="activity" data-value="Other" onclick="selectOption('activity', this.dataset.value, this)">
           <span class="emoji" aria-hidden="true">✨</span>
           <span class="option-label">Other...</span>
         </button>
@@ -293,13 +323,13 @@
       <div class="form-stack">
         <div class="field-group">
           <label for="date-input">Date <span class="required" aria-hidden="true">*</span></label>
-          <input type="date" id="date-input" required onchange="checkDateTimeValidity()">
+          <input type="date" id="date-input" required oninput="checkDateTimeValidity()" onchange="checkDateTimeValidity()">
         </div>
 
         <div class="two-col">
           <div class="field-group">
             <label for="time-input">Start Time <span class="required" aria-hidden="true">*</span></label>
-            <input type="time" id="time-input" required onchange="checkDateTimeValidity()">
+            <input type="time" id="time-input" required oninput="checkDateTimeValidity()" onchange="checkDateTimeValidity()">
           </div>
 
           <div class="field-group">
@@ -381,6 +411,7 @@
       </div>
 
       <button type="button" class="text-link" onclick="nextStep(6)">Edit date details</button>
+      <button type="button" class="text-link" onclick="startOver()">Start over</button>
     </section>
   </main>
 

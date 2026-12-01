@@ -1,4 +1,5 @@
 const TOTAL_PLANNING_STEPS = 6; // Steps 2 through 7
+const STORAGE_KEY = 'dateSchedulerProgress';
 
 const SLIDER_LABELS = {
   planning: {
@@ -42,7 +43,69 @@ const datePlan = {
   durationHours: 2
 };
 
-// Initialize date minimum, default duration, and passive touch listener
+let currentStep = 1;
+
+/* --- Persistence & Browser History Helpers --- */
+function saveProgress() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ currentStep, datePlan })
+    );
+  } catch (error) {
+    console.warn('Could not save progress to localStorage:', error);
+  }
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (error) {
+    console.warn('Could not load saved progress:', error);
+    return null;
+  }
+}
+
+function clearProgress() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (error) {
+    console.warn('Could not clear saved progress:', error);
+  }
+}
+
+function getStepFromHash() {
+  const match = window.location.hash.match(/^#step-([1-7])$/);
+  return match ? Number(match[1]) : null;
+}
+
+function pushHistoryState(stepNumber) {
+  try {
+    window.history.pushState({ step: stepNumber }, '', `#step-${stepNumber}`);
+  } catch {
+    window.location.hash = `#step-${stepNumber}`;
+  }
+}
+
+function replaceHistoryState(stepNumber) {
+  try {
+    window.history.replaceState({ step: stepNumber }, '', `#step-${stepNumber}`);
+  } catch {
+    window.location.hash = `#step-${stepNumber}`;
+  }
+}
+
+function getHighestAccessibleStep() {
+  if (!datePlan.name.trim()) return 2;
+  if (!datePlan.promptQuestion.trim() || !datePlan.promptAnswer.trim()) return 3;
+  if (!datePlan.food.trim()) return 4;
+  if (!datePlan.activity.trim()) return 5;
+  if (!datePlan.date || !datePlan.time) return 6;
+  return 7;
+}
+
+/* --- Initialization & Restoration --- */
 document.addEventListener('DOMContentLoaded', () => {
   const dateInput = document.getElementById('date-input');
   const today = new Date();
@@ -57,20 +120,136 @@ document.addEventListener('DOMContentLoaded', () => {
   const noBtn = document.getElementById('no-btn');
   noBtn.addEventListener('mouseover', dodgeButton);
   noBtn.addEventListener('touchstart', dodgeButton, { passive: true });
+
+  // Auto-save optional text inputs as the user types
+  document.getElementById('dietary-input').addEventListener('input', event => {
+    datePlan.dietary = event.target.value.trim();
+    saveProgress();
+  });
+
+  document.getElementById('currently-input').addEventListener('input', event => {
+    datePlan.currentlyInto = event.target.value.trim();
+    saveProgress();
+  });
+
+  const savedStep = restoreProgress();
+  const initialStep = getStepFromHash() || savedStep || 1;
+
+  nextStep(initialStep, { pushHistory: false, focusHeading: false });
+  replaceHistoryState(currentStep);
 });
 
-function nextStep(stepNumber) {
+window.addEventListener('popstate', event => {
+  const targetStep = event.state?.step || getStepFromHash() || 1;
+  nextStep(targetStep, { pushHistory: false });
+});
+
+function restoreOptionCard(category, savedValue) {
+  if (!savedValue) return;
+
+  const cards = Array.from(
+    document.querySelectorAll(`.option-card[data-category="${category}"]`)
+  );
+  const matchingCard = cards.find(
+    card => card.dataset.value !== 'Other' && card.dataset.value === savedValue
+  );
+
+  if (matchingCard) {
+    selectOption(category, matchingCard.dataset.value, matchingCard, {
+      focus: false,
+      save: false
+    });
+    return;
+  }
+
+  const otherCard = cards.find(card => card.dataset.value === 'Other');
+  if (otherCard) {
+    const customInput = document.getElementById(`custom-${category}-input`);
+    customInput.value = savedValue.replace(/^✨\s*/, '');
+    selectOption(category, 'Other', otherCard, { focus: false, save: false });
+  }
+}
+
+function restoreProgress() {
+  const saved = loadProgress();
+  if (!saved?.datePlan) return 1;
+
+  Object.assign(datePlan, saved.datePlan, {
+    vibes: { ...datePlan.vibes, ...(saved.datePlan.vibes || {}) }
+  });
+
+  // Step 2: Name, dietary notes, and vibe sliders
+  document.getElementById('name-input').value = datePlan.name || '';
+  document.getElementById('dietary-input').value = datePlan.dietary || '';
+
+  Object.keys(SLIDER_LABELS).forEach(key => {
+    const savedLabel = datePlan.vibes[key];
+    const match = Object.entries(SLIDER_LABELS[key]).find(
+      ([, label]) => label === savedLabel
+    );
+    const slider = document.getElementById(`slider-${key}`);
+    if (slider) {
+      slider.value = match ? match[0] : '3';
+      updateSlider(key, { save: false });
+    }
+  });
+  validateStep2({ save: false });
+
+  // Step 3: Conversation prompt, answer, and currently into
+  document.getElementById('prompt-answer').value = datePlan.promptAnswer || '';
+  document.getElementById('currently-input').value = datePlan.currentlyInto || '';
+
+  if (datePlan.promptQuestion) {
+    const promptButtons = Array.from(document.querySelectorAll('.prompt-option'));
+    const matchedBtn = promptButtons.find(
+      btn => btn.dataset.question === datePlan.promptQuestion
+    );
+    if (matchedBtn) {
+      selectPrompt(matchedBtn, datePlan.promptQuestion, {
+        focus: false,
+        save: false
+      });
+    }
+  }
+  validateStep3({ save: false });
+
+  // Steps 4 & 5: Food and activity cards
+  restoreOptionCard('food', datePlan.food);
+  restoreOptionCard('activity', datePlan.activity);
+
+  // Step 6: Date, time, and duration
+  document.getElementById('date-input').value = datePlan.date || '';
+  document.getElementById('time-input').value = datePlan.time || '';
+  document.getElementById('duration-input').value = String(datePlan.durationHours || 2);
+  checkDateTimeValidity({ save: false });
+
+  return saved.currentStep || 1;
+}
+
+/* --- Step Navigation --- */
+function nextStep(stepNumber, { pushHistory = true, focusHeading = true } = {}) {
+  const maxAllowed = getHighestAccessibleStep();
+  let targetNumber = Math.min(Math.max(1, Number(stepNumber) || 1), 7);
+  let wasClamped = false;
+
+  if (targetNumber > maxAllowed) {
+    targetNumber = maxAllowed;
+    wasClamped = true;
+  }
+
   document.querySelectorAll('.step').forEach(step => {
     step.classList.remove('active');
     step.hidden = true;
   });
 
-  const targetStep = document.getElementById(`step-${stepNumber}`);
+  const targetStep = document.getElementById(`step-${targetNumber}`);
+  if (!targetStep) return;
+
   targetStep.hidden = false;
   targetStep.classList.add('active');
 
   // Reset the dodging "No" button if returning to Step 1
-  if (stepNumber === 1) {
+  if (targetNumber === 1) {
     const noBtn = document.getElementById('no-btn');
     noBtn.style.position = '';
     noBtn.style.left = '';
@@ -78,13 +257,27 @@ function nextStep(stepNumber) {
     noBtn.style.zIndex = '';
   }
 
-  updateProgress(stepNumber);
+  if (targetNumber === 7) {
+    renderSummary();
+  }
+
+  currentStep = targetNumber;
+  updateProgress(targetNumber);
+  saveProgress();
+
+  if (wasClamped) {
+    replaceHistoryState(targetNumber);
+  } else if (pushHistory && window.location.hash !== `#step-${targetNumber}`) {
+    pushHistoryState(targetNumber);
+  }
 
   // Move focus to the step heading for keyboard & screen-reader users
-  const heading = targetStep.querySelector('h1, h2');
-  if (heading) {
-    heading.setAttribute('tabindex', '-1');
-    heading.focus({ preventScroll: true });
+  if (focusHeading) {
+    const heading = targetStep.querySelector('h1, h2');
+    if (heading) {
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -128,27 +321,33 @@ function dodgeButton() {
 }
 
 /* --- Step 2: Basics & Vibe Sliders --- */
-function updateSlider(key) {
+function updateSlider(key, { save = true } = {}) {
   const slider = document.getElementById(`slider-${key}`);
   const text = SLIDER_LABELS[key][slider.value];
   document.getElementById(`label-${key}`).textContent = text;
   slider.setAttribute('aria-valuetext', text);
   datePlan.vibes[key] = text;
+
+  if (save) saveProgress();
 }
 
-function validateStep2() {
+function validateStep2({ save = true } = {}) {
   const name = document.getElementById('name-input').value.trim();
+  datePlan.name = name;
   document.getElementById('step2-next').disabled = name.length === 0;
+
+  if (save) saveProgress();
 }
 
 function saveStep2AndNext() {
   datePlan.name = document.getElementById('name-input').value.trim();
   datePlan.dietary = document.getElementById('dietary-input').value.trim();
+  saveProgress();
   nextStep(3);
 }
 
 /* --- Step 3: Thoughtful Story-Starter Prompts --- */
-function selectPrompt(button, questionText) {
+function selectPrompt(button, questionText, { focus = true, save = true } = {}) {
   document.querySelectorAll('.prompt-option').forEach(btn => {
     btn.classList.remove('selected');
     btn.setAttribute('aria-pressed', 'false');
@@ -170,24 +369,28 @@ function selectPrompt(button, questionText) {
   answerLabel.appendChild(req);
 
   answerGroup.hidden = false;
-  answerInput.focus();
-  validateStep3();
+  if (focus) answerInput.focus();
+  validateStep3({ save });
 }
 
-function validateStep3() {
+function validateStep3({ save = true } = {}) {
   const answer = document.getElementById('prompt-answer').value.trim();
+  datePlan.promptAnswer = answer;
   const isValid = datePlan.promptQuestion.length > 0 && answer.length > 0;
   document.getElementById('step3-next').disabled = !isValid;
+
+  if (save) saveProgress();
 }
 
 function saveStep3AndNext() {
   datePlan.promptAnswer = document.getElementById('prompt-answer').value.trim();
   datePlan.currentlyInto = document.getElementById('currently-input').value.trim();
+  saveProgress();
   nextStep(4);
 }
 
 /* --- Steps 4 & 5: Food & Activity Selection --- */
-function selectOption(category, value, element) {
+function selectOption(category, value, element, { focus = true, save = true } = {}) {
   const siblings = element.parentElement.querySelectorAll('.option-card');
   siblings.forEach(el => {
     el.classList.remove('selected');
@@ -202,7 +405,7 @@ function selectOption(category, value, element) {
 
   if (value === 'Other') {
     customWrapper.hidden = false;
-    customInput.focus();
+    if (focus) customInput.focus();
     datePlan[category] = customInput.value.trim() ? `✨ ${customInput.value.trim()}` : '';
     nextBtn.disabled = datePlan[category].length === 0;
   } else {
@@ -211,9 +414,11 @@ function selectOption(category, value, element) {
     datePlan[category] = value;
     nextBtn.disabled = false;
   }
+
+  if (save) saveProgress();
 }
 
-function handleCustomInput(category) {
+function handleCustomInput(category, { save = true } = {}) {
   const textVal = document.getElementById(`custom-${category}-input`).value.trim();
   const nextBtn = document.getElementById(`${category}-next`);
 
@@ -224,10 +429,12 @@ function handleCustomInput(category) {
     datePlan[category] = '';
     nextBtn.disabled = true;
   }
+
+  if (save) saveProgress();
 }
 
 /* --- Step 6: Date & Time --- */
-function checkDateTimeValidity() {
+function checkDateTimeValidity({ save = true } = {}) {
   const dateVal = document.getElementById('date-input').value;
   const timeVal = document.getElementById('time-input').value;
   const durationVal = parseInt(document.getElementById('duration-input').value, 10);
@@ -237,6 +444,8 @@ function checkDateTimeValidity() {
   datePlan.durationHours = durationVal || 2;
 
   document.getElementById('time-next').disabled = !(dateVal && timeVal);
+
+  if (save) saveProgress();
 }
 
 function parseLocalDateTime(dateStr, timeStr) {
@@ -260,7 +469,7 @@ function formatReadableDateTime(dateStr, timeStr) {
 }
 
 /* --- Step 7: Summary --- */
-function buildSummary() {
+function renderSummary() {
   document.getElementById('summary-heading').textContent = `It's a Date, ${datePlan.name}!`;
   document.getElementById('summary-name').textContent = `${datePlan.name}'s`;
   document.getElementById('summary-food').textContent = datePlan.food;
@@ -298,8 +507,17 @@ function buildSummary() {
   } else {
     currentlyRow.hidden = true;
   }
+}
 
+function buildSummary() {
+  checkDateTimeValidity();
   nextStep(7);
+}
+
+function startOver() {
+  clearProgress();
+  replaceHistoryState(1);
+  window.location.reload();
 }
 
 /* --- Shared Event Details Builder --- */
